@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'micro_01' => [
+        'token' => env('MICRO_01_TOKEN'),
+        'url' => env('MICRO_01_URL'),
+    ],
+
 ];

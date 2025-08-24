@@ -5,17 +5,21 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreEvaluation;
 use App\Http\Resources\EvaluationResource;
+use App\Jobs\EvaluationCreatedJob;
 use App\Models\Evaluation;
+use App\Services\CompanyService;
 use Illuminate\Http\Request;
 
 class EvaluationController extends Controller
 {
 
     protected $repository;
+    protected $companyService;
 
-    public function __construct(Evaluation $model)
+    public function __construct(Evaluation $model, CompanyService $companyService)
     {
         $this->repository = $model;
+        $this->companyService = $companyService;
     }
 
     /**
@@ -31,8 +35,24 @@ class EvaluationController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreEvaluation $request, $company)
+    public function store(StoreEvaluation $request)
     {
+        $response = $this->companyService->getCompany($request->get('company'));
+        $status = $response->status();
+
+        $company = json_decode($response->body());
+
+        // dd($company->data->email);
+
+        EvaluationCreatedJob::dispatch($company->data->email)->onQueue('queue_email');
+
+        if ($status != 200) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Empresa inexistente!',
+            ], $status);
+        }
+
         $evaluation = $this->repository->create($request->validated());
 
         return new EvaluationResource($evaluation);
